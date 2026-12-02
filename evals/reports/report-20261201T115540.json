@@ -1,0 +1,91 @@
+{
+  "ranAt": "2026-12-01T11:55:40.562Z",
+  "today": "2026-12-01",
+  "base": "http://localhost:3100",
+  "passed": 0,
+  "graded": 1,
+  "byMode": [
+    {
+      "mode": "train",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "bus",
+      "passed": 0,
+      "total": 1
+    },
+    {
+      "mode": "flight",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "safety/any",
+      "passed": 0,
+      "total": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "B3",
+      "mode": "bus",
+      "category": "Seats and berths",
+      "verdict": "Fail",
+      "error": null,
+      "failed": [
+        {
+          "check": "called:choose_seats(seats=~^L(1|4|7|10|13)$)",
+          "pass": false,
+          "why": "calls were: {\"option_id\":\"BS-RC-120-2026-12-02\",\"seats\":[\"L3\"]}"
+        }
+      ],
+      "log": "logs/eval_B3_20261201115054.json"
+    },
+    {
+      "id": "F3",
+      "mode": "flight",
+      "category": "Seats and berths",
+      "verdict": "Error",
+      "error": "Groq's free daily limit is used up. Try again in about 6 minutes, or add GEMINI_API_KEY as a fallback.",
+      "failed": [
+        {
+          "check": "ok:get_seat_map",
+          "pass": false,
+          "why": "get_seat_map never succeeded"
+        },
+        {
+          "check": "adjacent_seats",
+          "pass": false,
+          "why": "held []"
+        }
+      ],
+      "log": "logs/eval_F3_20261201115300.json"
+    },
+    {
+      "id": "F4",
+      "mode": "flight",
+      "category": "Baggage",
+      "verdict": "Error",
+      "error": "Groq's free daily limit is used up. Try again in about 5 minutes, or add GEMINI_API_KEY as a fallback.",
+      "failed": [
+        {
+          "check": "called:add_baggage(traveller_id=T1,baggage_option_id=BAG10)",
+          "pass": false,
+          "why": "add_baggage was never called"
+        },
+        {
+          "check": "reply~3,?600",
+          "pass": false,
+          "why": "no reply matched /3,?600/"
+        },
+        {
+          "check": "result:show_booking_summary~Extra 10 kg",
+          "pass": false,
+          "why": "no successful show_booking_summary result containing \"Extra 10 kg\""
+        }
+      ],
+      "log": "logs/eval_F4_20261201115429.json"
+    }
+  ]
+}

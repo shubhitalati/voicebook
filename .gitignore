@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +40,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+data/inventory.snapshot.json
+
+# conversation logs (transcripts + tool calls) stay local
+/logs/
+
+# local AI models (large binaries)
+/models/
+
+# your own cloned voice stays local
+/voices/
+
+# local tool settings
+/.claude/settings.local.json

@@ -1,0 +1,78 @@
+{
+  "ranAt": "2026-11-30T18:24:36.943Z",
+  "today": "2026-11-30",
+  "base": "http://localhost:3100",
+  "passed": 3,
+  "graded": 4,
+  "byMode": [
+    {
+      "mode": "train",
+      "passed": 0,
+      "total": 1
+    },
+    {
+      "mode": "bus",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "flight",
+      "passed": 3,
+      "total": 3
+    },
+    {
+      "mode": "safety/any",
+      "passed": 0,
+      "total": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "T1",
+      "mode": "train",
+      "category": "Happy path",
+      "verdict": "Fail",
+      "error": null,
+      "failed": [
+        {
+          "check": "called:search_trips(mode=train,origin~Delhi,destination~Jaipur,date=2026-12-05,passengers=2,filters.class=3A)",
+          "pass": false,
+          "why": "calls were: {\"mode\":\"train\",\"origin\":\"Delhi\",\"destination\":\"Jaipur\",\"date\":\"2026-12-04\",\"passengers\":2,\"filters\":{\"class\":\"3A\"}} | {\"mode\":\"train\",\"origin\":\"Delhi\",\"destination\":\"Jaipur\",\"date\":\"2026-12-04\",\"passengers\":2,\"filters\":{\"class\":\"3A\"}}"
+        },
+        {
+          "check": "reply~Saturday,? 5 December",
+          "pass": false,
+          "why": "no reply matched /Saturday,? 5 December/"
+        }
+      ],
+      "log": "logs/eval_T1_20261130182002.json"
+    },
+    {
+      "id": "F5",
+      "mode": "flight",
+      "category": "International",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F5_20261130182107.json"
+    },
+    {
+      "id": "F6",
+      "mode": "flight",
+      "category": "Passport",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F6_20261130182305.json"
+    },
+    {
+      "id": "F8",
+      "mode": "flight",
+      "category": "Web check-in",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F8_20261130182433.json"
+    }
+  ]
+}

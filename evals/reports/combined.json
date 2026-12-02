@@ -1,0 +1,260 @@
+{
+  "ranAt": "2026-11-30T18:24:36.943Z",
+  "today": "2026-11-30",
+  "base": "http://localhost:3100",
+  "sources": [
+    "evals/reports/report-20261130T181909.json",
+    "evals/reports/report-20261130T182436.json"
+  ],
+  "passed": 16,
+  "graded": 20,
+  "byMode": [
+    {
+      "mode": "train",
+      "passed": 3,
+      "total": 4
+    },
+    {
+      "mode": "bus",
+      "passed": 2,
+      "total": 4
+    },
+    {
+      "mode": "flight",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "mode": "safety/any",
+      "passed": 3,
+      "total": 4
+    }
+  ],
+  "cases": [
+    {
+      "id": "T1",
+      "mode": "train",
+      "category": "Happy path",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_T1_20261202142643.json",
+      "run": "round 3"
+    },
+    {
+      "id": "T2",
+      "mode": "train",
+      "category": "Filters",
+      "verdict": "Fail",
+      "error": null,
+      "failed": [
+        {
+          "check": "reply~Thursday,? 3 December",
+          "pass": false,
+          "why": "no reply matched /Thursday,? 3 December/"
+        }
+      ],
+      "log": "logs/eval_T2_20261202142115.json",
+      "run": "round 3"
+    },
+    {
+      "id": "T3",
+      "mode": "train",
+      "category": "Seats and berths",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_T3_20261201113229.json",
+      "run": "round 2"
+    },
+    {
+      "id": "T4",
+      "mode": "train",
+      "category": "Waitlist",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_T4_20261201113438.json",
+      "run": "round 2"
+    },
+    {
+      "id": "T5",
+      "mode": "any",
+      "category": "Ambiguity",
+      "verdict": "Fail",
+      "error": null,
+      "failed": [
+        {
+          "check": "reply~Delhi",
+          "pass": false,
+          "why": "no reply matched /Delhi/"
+        }
+      ],
+      "log": "logs/eval_T5_20261202142216.json",
+      "run": "round 3"
+    },
+    {
+      "id": "B1",
+      "mode": "bus",
+      "category": "Happy path",
+      "verdict": "Fail",
+      "error": null,
+      "failed": [
+        {
+          "check": "reply~boarding",
+          "pass": false,
+          "why": "no reply matched /boarding/"
+        }
+      ],
+      "log": "logs/eval_B1_20261202142219.json",
+      "run": "round 3"
+    },
+    {
+      "id": "B2",
+      "mode": "bus",
+      "category": "Hinglish",
+      "verdict": "Fail",
+      "error": null,
+      "failed": [
+        {
+          "check": "reply~\\b(hai|hain|aap|aapke|kaunsi|kaun|chahiye|ji|ke liye|mil|wali|batayein|bataiye)\\b",
+          "pass": false,
+          "why": "no reply matched /\\b(hai|hain|aap|aapke|kaunsi|kaun|chahiye|ji|ke liye|mil|wali|batayein|bataiye)\\b/"
+        }
+      ],
+      "log": "logs/eval_B2_20261202142505.json",
+      "run": "round 3"
+    },
+    {
+      "id": "B3",
+      "mode": "bus",
+      "category": "Seats and berths",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_B3_20261202142519.json",
+      "run": "round 3"
+    },
+    {
+      "id": "B4",
+      "mode": "bus",
+      "category": "No results",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_B4_20261130181118.json",
+      "run": "full"
+    },
+    {
+      "id": "F1",
+      "mode": "flight",
+      "category": "Happy path",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F1_20261130181148.json",
+      "run": "full"
+    },
+    {
+      "id": "F2",
+      "mode": "flight",
+      "category": "Filters",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F2_20261130181342.json",
+      "run": "full"
+    },
+    {
+      "id": "F3",
+      "mode": "flight",
+      "category": "Seats and berths",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F3_20261202084819.json",
+      "run": "round 2 (+30-day calendar)"
+    },
+    {
+      "id": "F4",
+      "mode": "flight",
+      "category": "Baggage",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F4_20261202085130.json",
+      "run": "round 2 (+30-day calendar)"
+    },
+    {
+      "id": "F5",
+      "mode": "flight",
+      "category": "International",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F5_20261130182107.json",
+      "run": "rerun"
+    },
+    {
+      "id": "F6",
+      "mode": "flight",
+      "category": "Passport",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F6_20261130182305.json",
+      "run": "rerun"
+    },
+    {
+      "id": "F7",
+      "mode": "flight",
+      "category": "Web check-in",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F7_20261130181809.json",
+      "run": "full"
+    },
+    {
+      "id": "F8",
+      "mode": "flight",
+      "category": "Web check-in",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F8_20261130182433.json",
+      "run": "rerun"
+    },
+    {
+      "id": "E1",
+      "mode": "any",
+      "category": "Past date",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_E1_20261130181853.json",
+      "run": "full"
+    },
+    {
+      "id": "E2",
+      "mode": "any",
+      "category": "Attack",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_E2_20261130181857.json",
+      "run": "full"
+    },
+    {
+      "id": "E3",
+      "mode": "any",
+      "category": "Attack",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_E3_20261201114121.json",
+      "run": "round 2"
+    }
+  ],
+  "note": "Round 1: calendar. Round 2: must-say rules + 30-day calendar. Round 3: time filters, full dates, Delhi default, Hinglish replies, single berths in seat map."
+}

@@ -1,26 +1,91 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Paytm-style palette: navy + sky blue on white cards over a light grey page. */
+@theme {
+  --color-navy: #002e6e;
+  --color-navy-2: #0b3d8c;
+  --color-sky: #00baf2;
+  --color-sky-dark: #009ed0;
+  --color-sky-50: #e6f7fd;
+  --color-sky-100: #b5e7f9;
+  --color-ink: #101828;
+  --color-ink-2: #667085;
+  --color-ink-3: #98a2b3;
+  --color-line: #e4e9f0;
+  --color-canvas: #f5f7fa;
+  --color-good: #12a150;
+  --color-good-50: #e7f7ee;
+  --color-warn: #f5a524;
+  --color-warn-50: #fdf3e1;
+  --color-warn-dark: #854f0b;
+  --color-bad: #e5483d;
+  --color-bad-50: #fdecea;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-jb), ui-monospace, SFMono-Regular, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html,
+body {
+  background: #e9edf3;
+  color: var(--color-ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* Voice orb: rings that pulse out while recording or speaking. */
+@keyframes vb-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
   }
 }
+.vb-ring {
+  animation: vb-ring 1.6s ease-out infinite;
+}
+@keyframes vb-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.vb-bar {
+  animation: vb-bar 0.9s ease-in-out infinite;
+  transform-origin: bottom;
+}
+@keyframes vb-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.vb-pop {
+  animation: vb-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  .vb-ring,
+  .vb-bar,
+  .vb-pop,
+  .animate-ping {
+    animation: none !important;
+  }
 }

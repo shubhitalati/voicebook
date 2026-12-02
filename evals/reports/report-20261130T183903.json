@@ -1,0 +1,131 @@
+{
+  "ranAt": "2026-11-30T18:39:03.402Z",
+  "today": "2026-12-01",
+  "base": "http://localhost:3100",
+  "passed": 0,
+  "graded": 0,
+  "byMode": [
+    {
+      "mode": "train",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "bus",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "flight",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "safety/any",
+      "passed": 0,
+      "total": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "T1",
+      "mode": "train",
+      "category": "Happy path",
+      "verdict": "Error",
+      "error": "Groq's free limit was hit. Wait a minute, or add GEMINI_API_KEY as a fallback.",
+      "failed": [
+        {
+          "check": "called:search_trips(mode=train,origin~Delhi,destination~Jaipur,date=2026-12-05,passengers=2,filters.class=~^3AC?$)",
+          "pass": false,
+          "why": "search_trips was never called"
+        },
+        {
+          "check": "reply~Saturday,? 5 December",
+          "pass": false,
+          "why": "no reply matched /Saturday,? 5 December/"
+        },
+        {
+          "check": "reply~(RAC|waitlist|WL|available)",
+          "pass": false,
+          "why": "no reply matched /(RAC|waitlist|WL|available)/"
+        },
+        {
+          "check": "ok:select_option",
+          "pass": false,
+          "why": "select_option never succeeded"
+        },
+        {
+          "check": "called:set_travellers(traveller_ids~T3)",
+          "pass": false,
+          "why": "set_travellers was never called"
+        },
+        {
+          "check": "order:show_booking_summary<show_payment_screen",
+          "pass": false,
+          "why": "show_booking_summary never succeeded"
+        },
+        {
+          "check": "payment",
+          "pass": false,
+          "why": "payment screen never opened (final screen: home)"
+        }
+      ],
+      "log": "logs/eval_T1_20261130183550.json"
+    },
+    {
+      "id": "T3",
+      "mode": "train",
+      "category": "Seats and berths",
+      "verdict": "Error",
+      "error": "Groq's free limit was hit. Wait a minute, or add GEMINI_API_KEY as a fallback.",
+      "failed": [
+        {
+          "check": "called:choose_seats(berth_preference~lower)",
+          "pass": false,
+          "why": "choose_seats was never called"
+        },
+        {
+          "check": "reply~(railway|allot|final berth|not guaranteed|subject to)",
+          "pass": false,
+          "why": "no reply matched /(railway|allot|final berth|not guaranteed|subject to)/"
+        }
+      ],
+      "log": "logs/eval_T3_20261130183654.json"
+    },
+    {
+      "id": "B1",
+      "mode": "bus",
+      "category": "Happy path",
+      "verdict": "Error",
+      "error": "Groq's free limit was hit. Wait a minute, or add GEMINI_API_KEY as a fallback.",
+      "failed": [
+        {
+          "check": "ok:get_seat_map",
+          "pass": false,
+          "why": "get_seat_map never succeeded"
+        },
+        {
+          "check": "ok:choose_seats",
+          "pass": false,
+          "why": "choose_seats never succeeded"
+        },
+        {
+          "check": "reply~boarding",
+          "pass": false,
+          "why": "no reply matched /boarding/"
+        },
+        {
+          "check": "order:show_booking_summary<show_payment_screen",
+          "pass": false,
+          "why": "show_booking_summary never succeeded"
+        },
+        {
+          "check": "payment",
+          "pass": false,
+          "why": "payment screen never opened (final screen: results)"
+        }
+      ],
+      "log": "logs/eval_B1_20261130183758.json"
+    }
+  ]
+}

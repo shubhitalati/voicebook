@@ -1,0 +1,40 @@
+{
+  "ranAt": "2026-12-02T14:28:11.849Z",
+  "today": "2026-12-02",
+  "base": "http://localhost:3100",
+  "passed": 1,
+  "graded": 1,
+  "byMode": [
+    {
+      "mode": "train",
+      "passed": 1,
+      "total": 1
+    },
+    {
+      "mode": "bus",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "flight",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "safety/any",
+      "passed": 0,
+      "total": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "T1",
+      "mode": "train",
+      "category": "Happy path",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_T1_20261202142643.json"
+    }
+  ]
+}

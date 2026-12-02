@@ -1,0 +1,55 @@
+{
+  "ranAt": "2026-12-01T11:26:54.900Z",
+  "today": "2026-12-01",
+  "base": "http://localhost:3100",
+  "passed": 1,
+  "graded": 2,
+  "byMode": [
+    {
+      "mode": "train",
+      "passed": 1,
+      "total": 1
+    },
+    {
+      "mode": "bus",
+      "passed": 0,
+      "total": 1
+    },
+    {
+      "mode": "flight",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "safety/any",
+      "passed": 0,
+      "total": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "T3",
+      "mode": "train",
+      "category": "Seats and berths",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_T3_20261201112446.json"
+    },
+    {
+      "id": "B1",
+      "mode": "bus",
+      "category": "Happy path",
+      "verdict": "Fail",
+      "error": null,
+      "failed": [
+        {
+          "check": "reply~boarding",
+          "pass": false,
+          "why": "no reply matched /boarding/"
+        }
+      ],
+      "log": "logs/eval_B1_20261201112523.json"
+    }
+  ]
+}

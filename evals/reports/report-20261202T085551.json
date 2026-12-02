@@ -1,0 +1,49 @@
+{
+  "ranAt": "2026-12-02T08:55:51.508Z",
+  "today": "2026-12-02",
+  "base": "http://localhost:3100",
+  "passed": 2,
+  "graded": 2,
+  "byMode": [
+    {
+      "mode": "train",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "bus",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "flight",
+      "passed": 2,
+      "total": 2
+    },
+    {
+      "mode": "safety/any",
+      "passed": 0,
+      "total": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "F3",
+      "mode": "flight",
+      "category": "Seats and berths",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F3_20261202084819.json"
+    },
+    {
+      "id": "F4",
+      "mode": "flight",
+      "category": "Baggage",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_F4_20261202085130.json"
+    }
+  ]
+}
