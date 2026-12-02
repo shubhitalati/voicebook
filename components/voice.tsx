@@ -35,7 +35,7 @@ interface VoiceState {
   error: string | null;
   lastLogFile: string | null;
   provider: string | null;
-  partial: string | null; // reserved for live captions
+  partial: string | null; // live captions (browser speech recognition)
   support: VoiceSupport;
   ttsVoice: string; // chosen voice id (lib/tts VOICES)
   tts: { online: boolean | null; customVoice: boolean }; // Pocket TTS status, from GET /api/tts
@@ -422,6 +422,11 @@ async function transcribe(blob: Blob): Promise<string | null> {
     const res = await fetch("/api/stt", { method: "POST", headers: { "content-type": "audio/wav" }, body: wav });
     const json = await res.json();
     if (!json.ok) {
+      if (json.error === "STT_OFFLINE" && recognitionCtor()) {
+        sttMode = "browser";
+        toast("Local Whisper isn't running, so I'll use the browser's speech recognition. Hold the mic and try again.", "info");
+        return null;
+      }
       toast(json.message ?? "Speech recognition failed. Type instead.");
       return null;
     }
@@ -431,6 +436,101 @@ async function transcribe(blob: Blob): Promise<string | null> {
     toast("Couldn't read that recording. Try again, or type instead.");
     return null;
   }
+}
+
+// ---- browser speech recognition: used when local Whisper isn't reachable (e.g. the Vercel demo) ----
+
+type SttMode = "whisper" | "browser" | "none";
+let sttMode: SttMode | null = null;
+
+interface RecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+
+function recognitionCtor(): (new () => RecognitionLike) | null {
+  const w = window as unknown as { SpeechRecognition?: new () => RecognitionLike; webkitSpeechRecognition?: new () => RecognitionLike };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+/** Whisper when the local server is up; otherwise the browser's own recognition (Chrome, Edge, Safari). */
+async function pickSttMode(): Promise<SttMode> {
+  if (sttMode) return sttMode;
+  let whisper = false;
+  try {
+    whisper = Boolean((await (await fetch("/api/stt")).json()).online);
+  } catch {
+    whisper = false;
+  }
+  sttMode = whisper ? "whisper" : recognitionCtor() ? "browser" : "none";
+  return sttMode;
+}
+
+let recognition: RecognitionLike | null = null;
+
+function startBrowserRecognition() {
+  const Ctor = recognitionCtor()!;
+  const rec = new Ctor();
+  rec.lang = "en-IN"; // Indian English; also catches romanised Hinglish reasonably well
+  rec.continuous = true;
+  rec.interimResults = true;
+  let finalText = "";
+  let failed = false;
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += r[0].transcript + " ";
+      else interim += r[0].transcript;
+    }
+    setVoice({ partial: (finalText + interim).trim() || null });
+  };
+  rec.onerror = (e) => {
+    if (e.error === "no-speech" || e.error === "aborted") return;
+    failed = true;
+    toast(
+      e.error === "not-allowed" || e.error === "service-not-allowed"
+        ? "The microphone is blocked. Allow it from the address bar, or type instead."
+        : "Speech recognition failed. Try again, or type instead.",
+    );
+  };
+  rec.onend = () => {
+    recognition = null;
+    const text = finalText.trim() || (state.partial ?? "").trim();
+    setVoice({ partial: null });
+    const ms = Date.now() - recStartedAt;
+    if (failed) {
+      setVoice({ mic: convo ? "text" : "idle" });
+      return;
+    }
+    if (ms < 400) {
+      setVoice({ mic: convo ? "text" : "idle" });
+      toast("Hold the mic while you speak, then let go.", "info");
+      return;
+    }
+    if (!text) {
+      setVoice({ mic: convo ? "text" : "idle" });
+      toast("I didn't catch that. Hold the mic and try again, or type.", "info");
+      return;
+    }
+    void (async () => {
+      const reply = await send(text, "voice");
+      if (reply) await speak(reply);
+      setVoice({ mic: convo ? "text" : "idle" });
+    })();
+  };
+  recognition = rec;
+  rec.start();
+  recStartedAt = Date.now();
+  if (!convo) begin("voice");
+  setVoice({ channel: "voice", mic: "listening", partial: null });
 }
 
 /** After release: transcribe, send to the agent, speak the reply. */
@@ -454,12 +554,30 @@ async function handleRecording(blob: Blob, ms: number) {
 
 /** Mic pressed: stop any speech and start recording. */
 async function pressStart() {
-  if (pressing || recorder) return;
+  if (pressing || recorder || recognition) return;
   if (busy || state.mic === "transcribing") {
     toast("VoiceBook is still replying. One moment.", "info");
     return;
   }
   stopSpeaking();
+  pressing = true;
+  const mode = await pickSttMode();
+  if (!pressing) return; // released while checking
+  if (mode === "browser") {
+    if (recognition) return;
+    try {
+      startBrowserRecognition();
+    } catch {
+      pressing = false;
+      toast("Speech recognition couldn't start. Try again, or type instead.");
+    }
+    return;
+  }
+  pressing = false;
+  if (mode === "none") {
+    toast("Voice input needs Chrome, Edge or Safari here. Please type instead.");
+    return;
+  }
   const sup = voiceSupport();
   setVoice({ support: sup });
   if (!sup.recorder) {
@@ -500,6 +618,12 @@ async function pressStart() {
 function pressEnd() {
   if (!pressing) return;
   pressing = false;
+  if (recognition) {
+    // let the last words arrive before stopping
+    const rec = recognition;
+    setTimeout(() => rec.stop(), 300);
+    return;
+  }
   if (recorder?.state === "recording") recorder.stop();
 }
 
@@ -516,6 +640,12 @@ export const voice = {
       recorder.stop();
     }
     recorder = null;
+    if (recognition) {
+      recognition.onend = null;
+      recognition.abort();
+      recognition = null;
+      setVoice({ partial: null });
+    }
     releaseMic();
     if (!convo) return;
     convo.endedAt = new Date().toISOString();

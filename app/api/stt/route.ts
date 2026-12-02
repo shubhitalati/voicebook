@@ -12,6 +12,17 @@ const MAX_BYTES = 10_000_000; // about 5 minutes of 16 kHz mono audio
 
 const err = (status: number, error: string, message: string) => NextResponse.json({ ok: false, error, message }, { status });
 
+/** Health check: lets the browser pick Whisper or its own speech recognition (online demo). */
+export async function GET() {
+  let online = false;
+  try {
+    online = (await fetch(WHISPER_URL, { signal: AbortSignal.timeout(1500) })).ok;
+  } catch {
+    online = false;
+  }
+  return NextResponse.json({ ok: true, online });
+}
+
 export async function POST(req: Request) {
   const audio = await req.arrayBuffer();
   if (audio.byteLength < 1000) return err(400, "NO_AUDIO", "No audio was recorded.");
