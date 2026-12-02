@@ -2,6 +2,8 @@
 
 Voice agent that books train, bus and flight tickets, built from [PRD.md](PRD.md). **Mock data only: no real bookings, payments or passport data.**
 
+**Live demo:** https://voicebook-iota.vercel.app (text mode; replies use the browser's voice. The mic and Pocket TTS voices need the local setup below.)
+
 Runs on a **free, local stack**: the agent's brain is Groq (free tier), speech-to-text is Whisper running on your Mac, and replies are spoken by Pocket TTS running on your Mac. Nothing you say leaves your computer except the text sent to Groq.
 
 ```bash
