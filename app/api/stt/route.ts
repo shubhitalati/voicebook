@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   try {
     res = await fetch(`${WHISPER_URL}/inference`, { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
   } catch {
-    return err(503, "STT_OFFLINE", "The Whisper server isn't running. Start everything with `npm run dev`, or type instead.");
+    return err(503, "STT_OFFLINE", "Voice input needs the local Whisper server, which isn't running here (the online demo has none). Please type your request instead.");
   }
   const raw = await res.text();
   if (!res.ok) {
