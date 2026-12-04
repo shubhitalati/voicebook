@@ -50,7 +50,7 @@ export default function Results() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title={`${from} → ${to}`} sub={`${MODE_LABEL[params.mode]}s · fares per person`} back="home" />
+      <TopBar title={`${from} → ${to}`} sub={`${params.mode === "bus" ? "Buses" : `${MODE_LABEL[params.mode]}s`} · fares per person`} back="home" />
       <div className="shrink-0 bg-navy px-4 pb-3">
         <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-white/60">We heard</div>
         <div className="flex flex-wrap gap-1.5">

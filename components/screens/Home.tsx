@@ -173,7 +173,7 @@ export default function Home() {
             )}
 
             <Button onClick={search} className="w-full">
-              Search {MODE_LABEL[mode].toLowerCase()}s
+              Search {mode === "bus" ? "buses" : `${MODE_LABEL[mode].toLowerCase()}s`}
             </Button>
           </div>
         </Card>
