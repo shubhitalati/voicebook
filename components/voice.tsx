@@ -676,6 +676,11 @@ export const voice = {
 };
 
 function VoiceController() {
+  // Ask which speech engine is available now, so the first mic press starts recording at once.
+  useEffect(() => {
+    void pickSttMode();
+  }, []);
+
   // Remember taps for the agent, and keep the log file current.
   useEffect(() => {
     let seen = store.get().log.length;
