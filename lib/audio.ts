@@ -51,6 +51,22 @@ export const WHISPER_HINT = [
   "Mumbai se Goa bus chahiye, kal raat, do log. Haan, payment pe le chalo.",
 ].join(" ");
 
+/**
+ * Groq's hosted Whisper accepts a prompt of at most 224 tokens, so this keeps the same idea
+ * (romanised Hinglish + place spellings) with only as many city names as fit in ~700 characters.
+ */
+export const GROQ_WHISPER_HINT = (() => {
+  const head = "VoiceBook travel booking.";
+  const tail = "3AC, 2AC, sleeper, AC sleeper, IndiGo. Mumbai se Goa bus chahiye, kal raat, do log. Haan, payment pe le chalo.";
+  const cities = [...new Set([...citiesFor("train"), ...citiesFor("bus"), ...citiesFor("flight")])];
+  const kept: string[] = [];
+  for (const c of cities) {
+    if ((head + tail + kept.join(", ") + c).length > 700) break;
+    kept.push(c);
+  }
+  return [head, kept.join(", ") + ".", tail].join(" ");
+})();
+
 /** What Whisper "hears" in silence or a tap: well-known hallucinations, treated as nothing heard. */
 const SILENCE_PHRASES = /^(you|thank you|thanks for watching|bye|subtitles by.*|\.+)$/i;
 

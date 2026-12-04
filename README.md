@@ -2,7 +2,7 @@
 
 Voice agent that books train, bus and flight tickets, built from [PRD.md](PRD.md). **Mock data only: no real bookings, payments or passport data.**
 
-**Live demo:** https://voicebook-iota.vercel.app (text mode; replies use the browser's voice. The mic and Pocket TTS voices need the local setup below.)
+**Live demo:** https://voicebook-iota.vercel.app. Hold the mic or type. On the live site, speech-to-text runs on **Groq's hosted Whisper** (free tier: about 2,000 audio requests a day) and replies use the browser's voice. Pocket TTS voices need the local setup below.
 
 Runs on a **free, local stack**: the agent's brain is Groq (free tier), speech-to-text is Whisper running on your Mac, and replies are spoken by Pocket TTS running on your Mac. Nothing you say leaves your computer except the text sent to Groq.
 
@@ -50,10 +50,24 @@ One-time setup on a Mac (tested on Apple Silicon, macOS 26). No Homebrew or admi
 | Service | Port | Started by | If it's down |
 | --- | --- | --- | --- |
 | App (Next.js) | 3100 | `npm run dev` / `npm run voice` (app only: `npm run dev:app`) | nothing works |
-| Whisper (whisper.cpp) | 8178 | `npm run voice` (or `npm run stt`) | type instead; the mic says Whisper isn't running |
+| Whisper (whisper.cpp) | 8178 | `npm run voice` (or `npm run stt`) | with `STT_PROVIDER=auto` the mic falls back to Groq Whisper; with `local` it asks you to type |
 | Pocket TTS | 8179 | `npm run voice` (or `npm run tts`) | replies use the browser's built-in voice |
 
 Change ports with `APP_PORT`, `WHISPER_PORT`, `TTS_PORT`, e.g. `APP_PORT=3200 npm run voice`. If a port is busy, `npm run voice` stops and says which one.
+
+### Speech-to-text engine (`STT_PROVIDER`)
+
+Set in `.env.local` (locally) or in the Vercel project's environment variables.
+
+| Value | What the mic uses |
+| --- | --- |
+| `auto` (default) | Local Whisper on your Mac. If it isn't running, Groq's hosted Whisper. On Vercel (where `VERCEL` is set) it goes straight to Groq. |
+| `local` | Only local Whisper. Audio never leaves your Mac; if Whisper is down, you're asked to type. |
+| `groq` | Only Groq's hosted Whisper (`whisper-large-v3`; override with `GROQ_STT_MODEL`). |
+
+Groq speech-to-text uses the same `GROQ_API_KEY` as the agent. Free tier: about 2,000 audio requests a day (each request counts as at least 10 seconds). If the limit is hit, the mic says so and you can type. If no engine is available at all, Chrome, Edge and Safari fall back to the browser's own speech recognition.
+
+The server log shows `[stt] groq 3.7s of audio` for each Groq request, so you can see which engine answered and estimate usage.
 
 ### Your own voice (optional, deferred)
 
