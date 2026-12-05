@@ -142,7 +142,7 @@ Happy-path demo routes: Delhi → Jaipur (train), Bengaluru → Hyderabad (bus),
 | **2 Dec** | Paytm-style UI revamp + confetti; eval round 3 (16/20). Pushed to **GitHub** (public) and deployed on **Vercel** | Make it shareable |
 | **2 Dec (night)** | **Found the production problem:** local Whisper and Pocket TTS can't run on Vercel (they are long-running servers with a 1.5 GB model, Vercel runs short serverless functions). Mic broke on the live link. Tried the browser's own speech recognition as a fallback | Works on the laptop ≠ works in production |
 | **4 Dec** | Switched speech-to-text in production to **Groq's hosted Whisper** (same API key we already used for the brain). Picked `whisper-large-v3` because turbo misheard "Mumbai se Goa" as "Mumbi se ga". Moved Vercel functions from the US to **Mumbai**: transcription went from **2–17 s to ~1.3 s** | Groq's free tier gives ~2,000 transcriptions a day and refreshes daily |
-| **5 Dec** | Free-tier tuning: a third Groq model answers when the main two hit their per-minute limit (waits of 10–30 s → 1.4–2.5 s per turn); live site uses the browser voice directly; reply card made compact; long option lists trimmed to 3 | Make the live demo feel fast and readable; eval rounds 4–6: must-say rules moved into code, a full run scored 15/20, the misses were fixed, and the free daily token limit stopped the confirming rerun |
+| **5 Dec** | Must-say rules moved into code; a full eval run (15/20) exposed new misses, fixed the same day; the confirming rerun used up Groq's daily token limit and took the demo offline until it refilled; Whisper language-retry fix ("Degli due indori"). Free-tier tuning: a third Groq model answers when the main two hit their per-minute limit (waits of 10–30 s → 1.4–2.5 s per turn); live site uses the browser voice directly; reply card made compact; long option lists trimmed to 3 | Make the live demo feel fast and readable; eval rounds 4–6: must-say rules moved into code, a full run scored 15/20, the misses were fixed, and the free daily token limit stopped the confirming rerun |
 
 ### 5.2 Voice stack comparison (slide table)
 
@@ -363,6 +363,10 @@ Nothing crashes when a limit is hit; the app explains and typing still works. Op
 | Groq per-minute token limit caused 10–30 s waits | 3-model fallback chain | Free tiers shape the architecture |
 | Whisper writes "thank you" on silence | Silence check + hallucination filter | Speech models hallucinate on empty audio |
 | Eval harness bugs (scripted answers, invisible characters, stale dates) | Fixed matcher, normalised text, relative dates | Test the tests |
+| Free model sometimes skipped must-say rules (full date, "From Delhi", Hinglish reply, boarding point) | Rules enforced in code on every reply (`lib/mustSay.ts`, tool guards) | Prompts ask; code guarantees |
+| Fixing 4 cases broke 3 others (boarding rule made the agent loop, 3-option trim hid a flight) | Diagnosed from transcripts, fixed the same day | Always rerun the full suite, not just the failures |
+| Two full eval runs used up Groq's free **daily token** limit and took the live demo offline for the day | Stopped evals; one full run per day at most; next: separate key or Gemini fallback | Evals and production must not share one free quota |
+| Whisper heard "Delhi to Indore" as Italian ("Degli due indori") | If the detected language isn't English or an Indian language, retry with English forced | Short clips confuse language detection |
 
 ---
 
@@ -385,7 +389,7 @@ Cost levers: short replies, lists on screen, compact prompts, cached searches.
 **Limitations:** mock inventory only; last full eval run 15/20 (fixes done, rerun pending); free-tier latency above the 1.5 s target; browser voice is less natural than Pocket TTS/ElevenLabs; Hindi in Devanagari not supported.
 
 **Next steps:**
-1. Move must-say rules (full date, assumed origin, boarding point, Hinglish reply) into code → 90%+.
+1. Finish the confirming 20-case run once the daily quota refills (the misses from 15/20 are already fixed); give evals their own key or a Gemini fallback so they never take the demo down.
 2. Run each eval 3× (catch flakiness); grow to 50 conversations.
 3. Paid Groq tier + streaming replies for < 1.5 s; optional premium TTS voice in production.
 4. User tests with 5 people per persona.
