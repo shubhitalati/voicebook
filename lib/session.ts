@@ -68,6 +68,8 @@ export interface Selection {
   fare: number; // per traveller, after any re-pricing
   boardingPointId?: string;
   droppingPointId?: string;
+  /** True once the user picked a boarding point (voice or the Seats screen); false while it is the default. */
+  boardingChosen?: boolean;
 }
 
 export type DocStatus = "VALID" | "MISSING" | "EXPIRING" | "EXPIRED";

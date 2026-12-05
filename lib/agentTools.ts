@@ -74,10 +74,25 @@ function webCheckIn(store: Store, p: Params): ToolResult {
 }
 
 /** Runs one agent tool call and returns the string the LLM sees. */
+/** The agent may not read back a bus booking whose boarding point is still the default. */
+function needsBoardingPoint(store: Store): boolean {
+  const s = store.get();
+  return Boolean(s.selection && s.selection.trip.mode === "bus" && !s.selection.boardingChosen);
+}
+
 export function runAgentTool(store: Store, name: string, params: Params = {}): string {
   let result: ToolResult;
   if (name === "search_trips") result = runTool(store, name, mapSearch(params), "agent");
   else if (name === "web_check_in") result = webCheckIn(store, params);
+  else if (name === "show_booking_summary" && !params.booking_id && needsBoardingPoint(store)) {
+    const trip = store.get().selection!.trip;
+    const points = trip.mode === "bus" ? trip.boardingPoints : [];
+    result = {
+      ok: false,
+      error: "BOARDING_POINT_REQUIRED",
+      message: `Ask the user which boarding point they want first: ${points.map((p) => `${p.name} at ${p.time} (boarding_point_id ${p.id})`).join("; ")}. Use only these names, then call select_option with boarding_point_id.`,
+    };
+  }
   else result = runTool(store, name, params, "agent");
   return JSON.stringify(result);
 }

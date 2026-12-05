@@ -162,3 +162,12 @@ export const STATE_CITIES: Record<string, string[]> = {
   "himachal pradesh": ["Manali"],
   "west bengal": ["Kolkata"],
 };
+
+/** Canonical cities named anywhere in free text (the name itself, or aliases of 4+ letters so codes like "sin" never match English words). */
+export function citiesIn(text: string): string[] {
+  const t = ` ${text.toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ")} `;
+  const found = new Set<string>();
+  for (const [city, aliases] of Object.entries(CITY_ALIASES))
+    if ([city.toLowerCase(), ...aliases.filter((a) => a.length >= 4)].some((a) => t.includes(` ${a} `))) found.add(city);
+  return [...found];
+}

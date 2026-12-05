@@ -5,6 +5,7 @@
 
 import { MAX_TOOL_ROUNDS, type ChatMessage, type ToolCall } from "./agentConfig";
 import { runAgentTool } from "./agentTools";
+import { isHinglish, replyIsHinglish, searchedDateThisTurn, withAssumedOrigin, withSpokenDate } from "./mustSay";
 import type { Store } from "./session";
 
 export interface AgentResponse {
@@ -64,7 +65,21 @@ export async function runTurn(opts: {
     const { content, tool_calls } = res.message;
 
     if (!tool_calls?.length) {
-      const reply = (content ?? "").trim();
+      let reply = (content ?? "").trim();
+      // The user wrote Hinglish but the model answered in English: ask once more for the same reply in Hinglish.
+      if (reply && isHinglish(opts.userText) && !replyIsHinglish(reply)) {
+        const nudge: ChatMessage[] = [
+          ...messages,
+          { role: "assistant", content: reply },
+          { role: "user", content: "Please say that again in Hinglish (Hindi words in English letters), same facts, no tools." },
+        ];
+        const redo = await opts.ask(nudge, opts.store.get().today).catch(() => null);
+        const text = redo?.ok && !redo.message?.tool_calls?.length ? (redo.message?.content ?? "").trim() : "";
+        if (text && replyIsHinglish(text)) reply = text;
+      }
+      const turnStart = opts.history.length;
+      reply = withSpokenDate(reply, searchedDateThisTurn(messages.slice(turnStart)));
+      reply = withAssumedOrigin(reply, messages);
       messages.push({ role: "assistant", content: reply });
       return { ok: true, reply, messages, provider };
     }

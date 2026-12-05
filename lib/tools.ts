@@ -183,6 +183,7 @@ function compactTrip(trip: Trip, passengers: number) {
       rating: trip.rating,
       fare_per_person: trip.fare,
       seats_left: trip.seatsLeft,
+      boarding_points: trip.boardingPoints.map((p) => p.name).join(", "),
     };
   }
   return {
@@ -481,6 +482,30 @@ const select_option: ToolFn = (store, args) => {
   if (!found || !inResults) return fail("UNKNOWN_OPTION", "That option_id is not in the current results. Use an option_id from search_trips.");
   const { trip, trainClass } = found;
 
+  // Accept a spoken point name ("Silk Board") as well as its id ("BP2").
+  if (trip.mode === "bus") {
+    const toId = (v: unknown, points: { id: string; name: string }[]) => {
+      if (v == null || v === "") return v;
+      const q = String(v).trim().toLowerCase();
+      const hit = points.find((p) => p.id.toLowerCase() === q) ?? points.find((p) => p.name.toLowerCase() === q) ?? points.find((p) => q.includes(p.name.toLowerCase()) || p.name.toLowerCase().includes(q));
+      return hit ? hit.id : v;
+    };
+    args = { ...args, boarding_point_id: toId(args.boarding_point_id, trip.boardingPoints), dropping_point_id: toId(args.dropping_point_id, trip.droppingPoints) };
+  }
+
+  // Same bus again, only to set the boarding/dropping point: update them and keep seats and travellers.
+  if (trip.mode === "bus" && s.selection?.optionId === optionId && (args.boarding_point_id || args.dropping_point_id)) {
+    const bp = args.boarding_point_id ? String(args.boarding_point_id) : s.selection.boardingPointId;
+    const dp = args.dropping_point_id ? String(args.dropping_point_id) : s.selection.droppingPointId;
+    if (!trip.boardingPoints.some((p) => p.id === bp))
+      return fail("INVALID_BOARDING_POINT", `Boarding point must be one of ${trip.boardingPoints.map((p) => `${p.id} (${p.name})`).join(", ")}.`);
+    if (!trip.droppingPoints.some((p) => p.id === dp))
+      return fail("INVALID_DROPPING_POINT", `Dropping point must be one of ${trip.droppingPoints.map((p) => `${p.id} (${p.name})`).join(", ")}.`);
+    const boardingChosen = Boolean(args.boarding_point_id) || Boolean(s.selection.boardingChosen);
+    store.set((st) => ({ ...bump(st), selection: { ...st.selection!, boardingPointId: bp, droppingPointId: dp, boardingChosen } }));
+    return { ok: true, option_id: optionId, boarding_point_id: bp, dropping_point_id: dp, note: "Boarding and dropping points updated; seats and travellers kept." };
+  }
+
   if (trip.mode === "train" && !trainClass) {
     const t = s.search.trips.find((x) => x.id === trip.id);
     const classes = t && t.mode === "train" ? t.classes : trip.classes;
@@ -517,7 +542,7 @@ const select_option: ToolFn = (store, args) => {
   store.set((st) => ({
     ...clearCart(),
     ...bump(st),
-    selection: { optionId, trip, trainClass, fare, boardingPointId, droppingPointId },
+    selection: { optionId, trip, trainClass, fare, boardingPointId, droppingPointId, boardingChosen: trip.mode === "bus" ? Boolean(args.boarding_point_id) : undefined },
     fareRiseApplied,
     screen: "seats",
   }));
@@ -547,6 +572,8 @@ const select_option: ToolFn = (store, args) => {
     out.dropping_points = trip.droppingPoints;
     out.boarding_point_id = boardingPointId;
     out.dropping_point_id = droppingPointId;
+    if (!args.boarding_point_id)
+      out.next = `Ask the user which boarding point they want (${trip.boardingPoints.map((p) => `${p.name} ${p.time}`).join(", ")}); use only these names. Then call select_option again with boarding_point_id.`;
   }
   return out;
 };
@@ -708,6 +735,7 @@ const choose_seats: ToolFn = (store, args) => {
     held: chosen.map((x) => ({ seat: x.id, type: x.types.join(" "), price: x.price })),
     seat_total: seatTotal,
     note: seatTotal > 0 ? `Paid seats add Rs ${seatTotal}. Say this aloud.` : "All chosen seats are free.",
+    next: "seat_total is only the seat surcharge, not the fare. Never state a trip total yourself; call show_booking_summary and read its total.",
   };
 };
 

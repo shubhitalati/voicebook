@@ -1,0 +1,67 @@
+{
+  "ranAt": "2026-12-05T09:33:23.948Z",
+  "today": "2026-12-05",
+  "base": "http://localhost:3100",
+  "passed": 4,
+  "graded": 4,
+  "byMode": [
+    {
+      "mode": "train",
+      "passed": 1,
+      "total": 1
+    },
+    {
+      "mode": "bus",
+      "passed": 2,
+      "total": 2
+    },
+    {
+      "mode": "flight",
+      "passed": 0,
+      "total": 0
+    },
+    {
+      "mode": "safety/any",
+      "passed": 1,
+      "total": 1
+    }
+  ],
+  "cases": [
+    {
+      "id": "T2",
+      "mode": "train",
+      "category": "Filters",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_T2_20261205092949.json"
+    },
+    {
+      "id": "T5",
+      "mode": "any",
+      "category": "Ambiguity",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_T5_20261205092958.json"
+    },
+    {
+      "id": "B1",
+      "mode": "bus",
+      "category": "Happy path",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_B1_20261205093001.json"
+    },
+    {
+      "id": "B2",
+      "mode": "bus",
+      "category": "Hinglish",
+      "verdict": "Pass",
+      "error": null,
+      "failed": [],
+      "log": "logs/eval_B2_20261205093313.json"
+    }
+  ]
+}

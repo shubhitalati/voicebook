@@ -25,7 +25,7 @@ describe("runTurn", () => {
     ];
     const res = await runTurn({ history: [], userText: "Delhi to Kochi", store, ask: async (m) => (seen.push([...m]), script.shift()!) });
     expect(res.ok).toBe(true);
-    expect(res.reply).toBe("I found 3 trains.");
+    expect(res.reply).toBe("For Monday, 7 December: I found 3 trains."); // the full date is added after a search
     expect(store.get().screen).toBe("results"); // the tool really ran on the store
     const toolMsg = seen[1].at(-1) as any;
     expect(toolMsg.role).toBe("tool");
