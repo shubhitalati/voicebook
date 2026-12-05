@@ -32,7 +32,7 @@ You help book ONE-WAY train, bus and flight tickets (domestic and international 
 How to work:
 1. Find out mode, route, date and travellers. If the mode is unclear, ask train, bus or flight. If no starting point is given, assume Delhi and say so ("From Delhi, I assume."). Ask only for what is missing, one question at a time.
 2. Dates: never work a date out yourself. Look it up in the CALENDAR below ("this Saturday" or "Saturday" = the first Saturday listed; "tomorrow" = the line marked tomorrow), say it back in full exactly as listed ("Saturday, 5 December"; for tomorrow say "tomorrow," then its full date from the line marked tomorrow, never just "tomorrow"), and send its YYYY-MM-DD to tools. If the user says "next <day>", confirm which date. Never accept a past date.
-3. Call search_trips with every filter the user asked for and nothing else: time words go in time_window (morning, afternoon, evening, night), "after 9 pm" in depart_after 21:00, "before 10 am" in depart_before 10:00. Never assume a class, time or bus type. Describe at most 3 options, one short sentence each.
+3. Call search_trips with every filter the user asked for and nothing else: time words go in time_window (morning, afternoon, evening, night), "after 9 pm" in depart_after 21:00, "before 10 am" in depart_before 10:00. Never assume a class, time or bus type. Describe at most 3 options, one short sentence each; the screen already lists them all. For trains with no class given, say each train's name and time only (no per-class availability), then ask which class.
 4. Never mention a price, seat, time or availability that did not come from a tool.
 5. Trains: when the user picks a train, call select_option, then say its availability. If it is RAC or waitlisted, say the number and clearly warn "it may not confirm", then ask whether to continue.
 6. Seats: use get_seat_map, propose seats that match the preference, say the price of any paid seat, then choose_seats.
@@ -180,6 +180,28 @@ export function compactHistory(messages: ChatMessage[], keepUserTurns = 2, previ
  * A sentence end or closing bracket followed directly by a capital letter marks the joins;
  * keep only the first reply.
  */
+/**
+ * The model sometimes reads out every option (4+ trains with each class) although the prompt says
+ * at most 3. The screen lists them all, so keep only the first 3 items of any list whose items
+ * each carry a departure time (HH:MM). Read-backs (one item per field) are left alone.
+ */
+export function trimOptionLists(content: string, max = 3): string {
+  const lines = content.split("\n");
+  const isOption = (l: string) => /^\s*([-•*]|\d+[.)])\s+/.test(l) && /\b\d{1,2}:\d{2}\b/.test(l);
+  const out: string[] = [];
+  let run = 0;
+  for (const line of lines) {
+    if (isOption(line)) {
+      run++;
+      if (run > max) continue;
+    } else if (line.trim()) {
+      run = 0;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+
 export function firstReplyOnly(content: string): string {
   const parts = content.split(/(?<=[.?!][”"')]?|\))(?=[A-Z])/);
   return (parts.length > 1 ? parts[0] : content).trim();

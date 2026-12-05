@@ -87,6 +87,14 @@ export function VoiceBar() {
   const s = useSession();
   const [typing, setTyping] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  // Each new reply starts small, so the screen behind it (results, seat map) stays visible.
+  const [seenLine, setSeenLine] = useState(lastAgentLine);
+  if (lastAgentLine !== seenLine) {
+    setSeenLine(lastAgentLine);
+    setExpanded(false);
+    setHidden(false);
+  }
   if (s.screen === "home") return null;
   const live = mic !== "idle";
   const showTyping = typing || channel !== null;
@@ -95,18 +103,18 @@ export function VoiceBar() {
       {partial && (
         <div className="pointer-events-auto max-w-[85%] rounded-2xl rounded-br-sm bg-sky px-3.5 py-2 text-[13px] text-white">{partial}…</div>
       )}
-      {live && !partial && lastAgentLine && (
-        <button
-          onClick={() => setExpanded((x) => !x)}
-          title={expanded ? "Show less" : "Show the full reply"}
-          className="pointer-events-auto flex max-w-[88%] gap-2 rounded-2xl border border-sky-100 bg-white px-3 py-2.5 text-left text-[13px] leading-snug text-ink shadow-[0_6px_20px_rgba(0,46,110,0.12)]"
-        >
+      {live && !partial && lastAgentLine && !hidden && (
+        <div className="pointer-events-auto flex max-w-[88%] items-start gap-2 rounded-2xl border border-sky-100 bg-white py-2.5 pl-3 pr-1.5 text-[13px] leading-snug text-ink shadow-[0_6px_20px_rgba(0,46,110,0.12)]">
           <Icon name="volume" className="mt-0.5 h-4 w-4 shrink-0 text-sky" />
-          <span className="min-w-0">
+          <button onClick={() => setExpanded((x) => !x)} className="min-w-0 flex-1 text-left" aria-expanded={expanded}>
             <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-sky-dark">{MIC_LABEL[mic]}</span>
-            <span className={cx("block whitespace-pre-line", expanded ? "max-h-64 overflow-y-auto" : "line-clamp-3")}>{lastAgentLine.trim()}</span>
-          </span>
-        </button>
+            <span className={cx("whitespace-pre-line", expanded ? "block max-h-36 overflow-y-auto" : "line-clamp-2")}>{lastAgentLine.trim()}</span>
+            <span className="mt-0.5 block text-[11px] font-medium text-sky-dark">{expanded ? "Show less" : "Show full reply"}</span>
+          </button>
+          <button onClick={() => setHidden(true)} aria-label="Hide reply" className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-canvas hover:text-ink">
+            <Icon name="x" className="h-3.5 w-3.5" />
+          </button>
+        </div>
       )}
       <div className="pointer-events-auto flex w-full items-center justify-end gap-2">
         {showTyping ? (

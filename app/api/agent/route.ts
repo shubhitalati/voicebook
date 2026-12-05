@@ -4,7 +4,7 @@
 // state, where the guardrails live) or a text reply. API keys never leave the server.
 
 import { NextResponse } from "next/server";
-import { MODELS, TOOL_DEFS, TOOL_NAMES, compactHistory, firstReplyOnly, systemPrompt, type ChatMessage, type ToolCall } from "@/lib/agentConfig";
+import { MODELS, TOOL_DEFS, TOOL_NAMES, compactHistory, firstReplyOnly, systemPrompt, trimOptionLists, type ChatMessage, type ToolCall } from "@/lib/agentConfig";
 import { DATE_RE, addDays, localToday } from "@/lib/util";
 
 export const runtime = "nodejs";
@@ -144,7 +144,7 @@ export async function POST(req: Request) {
       ok: true,
       provider: m.provider,
       model: m.model,
-      message: { role: "assistant", content: r.message!.content == null ? null : firstReplyOnly(r.message!.content), tool_calls: normalizeCalls(r.message!.tool_calls) },
+      message: { role: "assistant", content: r.message!.content == null ? null : trimOptionLists(firstReplyOnly(r.message!.content)), tool_calls: normalizeCalls(r.message!.tool_calls) },
     });
 
   // Try each model in order; move on only when one is rate-limited (429). If all are, per-minute

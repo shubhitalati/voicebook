@@ -175,3 +175,31 @@ describe("firstReplyOnly with brackets", () => {
     expect(firstReplyOnly("Delhi (NDLS) to Kochi (ERS), departs 05:40.")).toBe("Delhi (NDLS) to Kochi (ERS), departs 05:40.");
   });
 });
+
+describe("trimOptionLists", () => {
+  it("keeps the first 3 options of a long list", async () => {
+    const { trimOptionLists } = await import("./agentConfig");
+    const reply = [
+      "Here are the trains for tomorrow:",
+      "",
+      "- 12015 Ajmer Shatabdi, departs 06:10, CC waitlist 9.",
+      "- 12915 Ashram Express, departs 07:20, SL RAC 5.",
+      "- 12957 Swarna Jayanti Rajdhani, departs 19:55, 3A WL 12.",
+      "- 12413 Jaipur SF Express, departs 21:40, 2A available.",
+      "",
+      "Which class would you like?",
+    ].join("\n");
+    const out = trimOptionLists(reply);
+    expect(out).toContain("Swarna Jayanti");
+    expect(out).not.toContain("Jaipur SF Express");
+    expect(out).toContain("Which class would you like?");
+  });
+
+  it("leaves read-backs and short lists alone", async () => {
+    const { trimOptionLists } = await import("./agentConfig");
+    const readBack = "- Train: 12915 Ashram Express\n- Date: Sunday, 6 December\n- Departs: 07:20\n- Class: 3A\n- Total: Rs 540";
+    expect(trimOptionLists(readBack)).toBe(readBack);
+    const three = "1. Bus at 19:00\n2. Bus at 20:30\n3. Bus at 21:15";
+    expect(trimOptionLists(three)).toBe(three);
+  });
+});
