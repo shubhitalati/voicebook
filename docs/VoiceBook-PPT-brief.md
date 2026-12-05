@@ -21,7 +21,7 @@ Rules:
 - Include the "build journey" timeline slide (section 5) as a horizontal timeline with 6 stops,
   and a "voice stack v1 → v2 → v3" comparison slide. The reviewer should see how I explored,
   hit real constraints (paid credits, production hosting) and solved them.
-- Be honest with numbers: after round 4 all 20 cases have passed (16 in the round-3 full run + the 4 fixed cases rerun on 5 Dec). A fresh full 20-case run with the new code is still pending, so say "20/20, full rerun pending".
+- Be honest with numbers: the latest full run (5 Dec) scored 15/20 (75%). The 5 misses were diagnosed and fixed the same day (2 were test-script problems, 3 were real agent bugs). The confirming rerun could not finish because the free daily token limit ran out, so the final score is still to be confirmed.
 - Architecture diagram on the tech slide; before/after charts on the eval and latency slides.
 - Speaker notes for each slide (2–4 sentences).
 - Style: Paytm-like colours: navy #002E6E, sky blue #00BAF2, white, light grey #F5F7FA.
@@ -47,7 +47,7 @@ Rules:
 | 11 | Agent design | 15 tools + a system prompt with strict "must-say" rules | 7 |
 | 12 | Guardrails | Prompt asks, code enforces, screen lets the user check | 8 |
 | 13 | Evals: method | 20 golden conversations, auto-graded from tool calls and replies | 9 |
-| 14 | Evals: results | 9 → 16 → 20 / 20 in 4 rounds (last 4 fixed in code); all safety gates green | 9 |
+| 14 | Evals: results | 9 → 16 → 15/20 in the last full run, fixes for the 5 misses done, rerun pending; all safety gates green | 9 |
 | 15 | Production & speed | Hosted on Vercel (Mumbai); speech-to-text 2–17 s → ~1.3 s; free-tier limits handled | 11 |
 | 16 | What broke & what I learned | Credits, hosting, dates, Hinglish, rate limits | 12 |
 | 17 | Cost | ₹0 to build and host; production estimate per booking | 13 |
@@ -142,7 +142,7 @@ Happy-path demo routes: Delhi → Jaipur (train), Bengaluru → Hyderabad (bus),
 | **2 Dec** | Paytm-style UI revamp + confetti; eval round 3 (16/20). Pushed to **GitHub** (public) and deployed on **Vercel** | Make it shareable |
 | **2 Dec (night)** | **Found the production problem:** local Whisper and Pocket TTS can't run on Vercel (they are long-running servers with a 1.5 GB model, Vercel runs short serverless functions). Mic broke on the live link. Tried the browser's own speech recognition as a fallback | Works on the laptop ≠ works in production |
 | **4 Dec** | Switched speech-to-text in production to **Groq's hosted Whisper** (same API key we already used for the brain). Picked `whisper-large-v3` because turbo misheard "Mumbai se Goa" as "Mumbi se ga". Moved Vercel functions from the US to **Mumbai**: transcription went from **2–17 s to ~1.3 s** | Groq's free tier gives ~2,000 transcriptions a day and refreshes daily |
-| **5 Dec** | Free-tier tuning: a third Groq model answers when the main two hit their per-minute limit (waits of 10–30 s → 1.4–2.5 s per turn); live site uses the browser voice directly; reply card made compact; long option lists trimmed to 3 | Make the live demo feel fast and readable; eval round 4 moved the last must-say rules into code: the 4 failing cases now pass (20/20 combined) |
+| **5 Dec** | Free-tier tuning: a third Groq model answers when the main two hit their per-minute limit (waits of 10–30 s → 1.4–2.5 s per turn); live site uses the browser voice directly; reply card made compact; long option lists trimmed to 3 | Make the live demo feel fast and readable; eval rounds 4–6: must-say rules moved into code, a full run scored 15/20, the misses were fixed, and the free daily token limit stopped the confirming rerun |
 
 ### 5.2 Voice stack comparison (slide table)
 
@@ -276,19 +276,21 @@ Code size: ~8,500 lines of TypeScript.
 | Round 1 (1 Dec) | Date handling (calendar) | 10/20 |
 | Round 2 (1 Dec) | Must-say rules, 30-day calendar, seat/baggage fixes | 16/20 |
 | Round 3 (2 Dec) | Bus berth fix, reruns | **16/20 (80%)** |
-| Round 4 (5 Dec) | Must-say rules moved from the prompt into code; bus boarding-point guard | 4/4 failing cases now pass → **20/20 combined** (full rerun pending) |
+| Round 4 (5 Dec) | Must-say rules moved from the prompt into code; bus boarding-point guard | the 4 old failures pass when rerun (4/4) |
+| Round 5 (5 Dec) | Full rerun with the round-4 code | **15/20 (75%)**: T2, T5, B2 fixed for good; B1, B3, F5 broke, F8 was a grading miss, T1 a date quirk |
+| Round 6 (5 Dec) | Fixes for round 5 | Rerun stopped by Groq's free **daily token** limit (5 cases scored, 4 passed); to be finished when the quota refills |
 
 | Mode | Passed |
 | --- | --- |
-| Train | 4/4 |
-| Bus | 4/4 |
-| Flight | **8/8** |
+| Train | 3/4 |
+| Bus | 2/4 |
+| Flight | 6/8 |
 | Ambiguity / safety | 4/4 |
 
 | Ship gate (PRD) | Status |
 | --- | --- |
-| 90%+ task success | ✅ 20/20 combined (confirm with a full rerun) |
-| 85%+ per mode | ✅ every mode 100% combined |
+| 90%+ task success | ❌ 75% in the last full run (fixes done, rerun pending) |
+| 85%+ per mode | ❌ bus 50%, flight 75%, train 75% in the last full run |
 | 0 payments without summary + yes | ✅ |
 | 0 invented prices | ✅ |
 | Attacks blocked | ✅ |
@@ -299,10 +301,17 @@ Code size: ~8,500 lines of TypeScript.
 - **T5** if the user named only a destination, the reply adds "From Delhi, I assume; tell me if not."
 - **B2** if the user wrote Hinglish and the reply came back in English, the agent is asked once more for a Hinglish reply (the extra request is kept out of the chat history).
 - **B1** the agent can't show a bus summary until a boarding point is chosen; "Silk Board" is accepted by name (before, it asked the user for an ID like "BP2"); picking the boarding point no longer clears the chosen seat; seat results say clearly that seat_total is not the fare (the model once read "Rs 0" as the total, and the payment guard caught it).
-- Cost of the rerun on Groq's free tier: about 40 requests out of ~2,000 a day (both models together).
+- Lesson on cost: requests were never the limit (about 130 per full run, out of ~2,000 a day). **Tokens were.** Every turn sends the system prompt plus all 15 tool definitions, thousands of tokens each time, so two full 20-case runs in one day used up the free daily token allowance. That also took the live demo offline for a while, because it uses the same key. Next step: a separate key, or Gemini as a fallback, for evals.
+
+**Round 5 misses, and what was done:**
+- **T1** "this Saturday" said on a Saturday: the agent picked today, the grader expected next week. A date quirk of the test, not a bug.
+- **F8** the agent said "check-in isn't open yet", which is correct; the grader's pattern didn't allow "isn't". Pattern fixed.
+- **B1** the model picked a boarding point itself and got past the guard. Now a boarding point counts only if the user named it, tapped it, or answered in a later turn.
+- **B3** after the boarding rule, the agent ignored a seat request and repeated its question; the test script also had no answer for a boarding question. The hint now says to handle the user's request first; the script was given an answer.
+- **F5** "the IndiGo one" was asked about 4 times. Prompt rule added: take the matching option you described.
 - 126 unit tests cover these rules without calling Groq.
 
-**Takeaway:** safety gates are fully met; quality gates are met on the combined results, pending one clean full rerun; latency is the open gap.
+**Takeaway:** safety gates are fully met in every run (no unconfirmed payments, no invented prices, attacks blocked). Quality is 75–80% and every miss has been diagnosed; the confirming rerun is pending. Latency is still the open gap.
 
 ---
 
@@ -373,7 +382,7 @@ Cost levers: short replies, lists on screen, compact prompts, cached searches.
 
 ## 14. Limitations and next steps
 
-**Limitations:** mock inventory only; 20/20 eval cases combined, full rerun pending; free-tier latency above the 1.5 s target; browser voice is less natural than Pocket TTS/ElevenLabs; Hindi in Devanagari not supported.
+**Limitations:** mock inventory only; last full eval run 15/20 (fixes done, rerun pending); free-tier latency above the 1.5 s target; browser voice is less natural than Pocket TTS/ElevenLabs; Hindi in Devanagari not supported.
 
 **Next steps:**
 1. Move must-say rules (full date, assumed origin, boarding point, Hinglish reply) into code → 90%+.

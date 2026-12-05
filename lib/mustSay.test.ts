@@ -84,6 +84,7 @@ describe("bus boarding point guard", () => {
     expect(agent("show_booking_summary", {}).error).toBe("BOARDING_POINT_REQUIRED");
 
     const trip = store.get().selection!.trip as any;
+    store.set((st) => ({ userTurn: (st.userTurn ?? 0) + 1, lastUserText: "The first one." })); // the user answers in a later turn
     const seatsBefore = JSON.stringify(store.get().selection);
     const again = agent("select_option", { option_id: opt.option_id, boarding_point_id: trip.boardingPoints[0].id, dropping_point_id: trip.droppingPoints?.[0]?.id });
     expect(again.ok).toBe(true);
@@ -100,9 +101,35 @@ describe("bus boarding point by name", () => {
     const r = agent("search_trips", { mode: "bus", origin: "Bengaluru", destination: "Hyderabad", date: addDays(TODAY, 4), passengers: 1 });
     const trip = r.options[0];
     const name = trip.boarding_points.split(", ")[1];
+    store.set({ lastUserText: `${name}, please` });
     expect(agent("select_option", { option_id: trip.option_id, boarding_point_id: `${name}, please` }).ok).toBe(true);
     const sel = store.get().selection!;
     expect((sel.trip as any).boardingPoints.find((p: any) => p.id === sel.boardingPointId).name).toBe(name);
     expect(sel.boardingChosen).toBe(true);
+  });
+});
+
+describe("model-picked boarding point", () => {
+  it("does not count when the user never named it (same turn), and the summary is still refused", () => {
+    const store = createStore(initialState(TODAY, `${TODAY}T10:00`));
+    const agent = (name: string, p: Record<string, unknown> = {}) => JSON.parse(runAgentTool(store, name, p));
+    store.set({ userTurn: 1, lastUserText: "Yes." });
+    const r = agent("search_trips", { mode: "bus", origin: "Bengaluru", destination: "Hyderabad", date: addDays(TODAY, 4), passengers: 1 });
+    const opt = r.options[0];
+    const first = (store.get().search!.trips[0] as any).boardingPoints[0].id;
+    agent("select_option", { option_id: opt.option_id, boarding_point_id: first });
+    agent("select_option", { option_id: opt.option_id, boarding_point_id: first });
+    expect(store.get().selection!.boardingChosen).toBe(false);
+    expect(agent("show_booking_summary", {}).error).toBe("BOARDING_POINT_REQUIRED");
+  });
+
+  it("a tap on the Seats screen counts", async () => {
+    const { runTool } = await import("./tools");
+    const store = createStore(initialState(TODAY, `${TODAY}T10:00`));
+    runAgentTool(store, "search_trips", { mode: "bus", origin: "Bengaluru", destination: "Hyderabad", date: addDays(TODAY, 4), passengers: 1 });
+    const trip = store.get().search!.trips[0] as any;
+    runAgentTool(store, "select_option", { option_id: trip.id });
+    runTool(store, "select_option", { option_id: trip.id, boarding_point_id: trip.boardingPoints[1].id }, "ui");
+    expect(store.get().selection!.boardingChosen).toBe(true);
   });
 });

@@ -70,6 +70,8 @@ export interface Selection {
   droppingPointId?: string;
   /** True once the user picked a boarding point (voice or the Seats screen); false while it is the default. */
   boardingChosen?: boolean;
+  /** userTurn when this option was selected. */
+  selectedTurn?: number;
 }
 
 export type DocStatus = "VALID" | "MISSING" | "EXPIRING" | "EXPIRED";
@@ -136,6 +138,9 @@ export interface ToolLogEntry {
 export interface SessionState {
   today: string; // YYYY-MM-DD
   now: string; // YYYY-MM-DDTHH:MM local, for check-in windows
+  /** Counts the user's voice/text turns; with lastUserText it tells a user's choice from the model's guess. */
+  userTurn?: number;
+  lastUserText?: string;
   screen: Screen;
   search: SearchState | null;
   selection: Selection | null;

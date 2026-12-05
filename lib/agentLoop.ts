@@ -56,6 +56,7 @@ export async function runTurn(opts: {
   onToolCall?: (name: string, args: Record<string, unknown>, result: unknown) => void;
 }): Promise<TurnResult> {
   const messages: ChatMessage[] = [...opts.history, { role: "user", content: opts.userText }];
+  opts.store.set((st) => ({ userTurn: (st.userTurn ?? 0) + 1, lastUserText: opts.userText }));
   let provider: string | undefined;
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {

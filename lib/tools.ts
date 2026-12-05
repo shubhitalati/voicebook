@@ -471,6 +471,15 @@ const search_trips: ToolFn = (store, args) => {
 };
 
 /** 2. select_option */
+/** A boarding point counts as chosen only if the user tapped it, said its name, or answered in a later turn. */
+function userChoseBoarding(s: SessionState, args: Args, pointId: unknown, points: { id: string; name: string }[]): boolean {
+  if (!pointId) return false;
+  if (args.__ui) return true;
+  const name = points.find((p) => p.id === pointId)?.name.toLowerCase();
+  if (name && (s.lastUserText ?? "").toLowerCase().includes(name)) return true;
+  return Boolean(s.selection && (s.userTurn ?? 0) > (s.selection.selectedTurn ?? 0));
+}
+
 const select_option: ToolFn = (store, args) => {
   const s = store.get();
   if (!s.search) return fail("NO_SEARCH", "Search first with search_trips.");
@@ -501,7 +510,7 @@ const select_option: ToolFn = (store, args) => {
       return fail("INVALID_BOARDING_POINT", `Boarding point must be one of ${trip.boardingPoints.map((p) => `${p.id} (${p.name})`).join(", ")}.`);
     if (!trip.droppingPoints.some((p) => p.id === dp))
       return fail("INVALID_DROPPING_POINT", `Dropping point must be one of ${trip.droppingPoints.map((p) => `${p.id} (${p.name})`).join(", ")}.`);
-    const boardingChosen = Boolean(args.boarding_point_id) || Boolean(s.selection.boardingChosen);
+    const boardingChosen = userChoseBoarding(s, args, args.boarding_point_id, trip.boardingPoints) || Boolean(s.selection.boardingChosen);
     store.set((st) => ({ ...bump(st), selection: { ...st.selection!, boardingPointId: bp, droppingPointId: dp, boardingChosen } }));
     return { ok: true, option_id: optionId, boarding_point_id: bp, dropping_point_id: dp, note: "Boarding and dropping points updated; seats and travellers kept." };
   }
@@ -542,7 +551,7 @@ const select_option: ToolFn = (store, args) => {
   store.set((st) => ({
     ...clearCart(),
     ...bump(st),
-    selection: { optionId, trip, trainClass, fare, boardingPointId, droppingPointId, boardingChosen: trip.mode === "bus" ? Boolean(args.boarding_point_id) : undefined },
+    selection: { optionId, trip, trainClass, fare, boardingPointId, droppingPointId, boardingChosen: trip.mode === "bus" ? userChoseBoarding({ ...s, selection: null }, args, args.boarding_point_id, trip.boardingPoints) : undefined, selectedTurn: s.userTurn ?? 0 },
     fareRiseApplied,
     screen: "seats",
   }));
@@ -572,8 +581,8 @@ const select_option: ToolFn = (store, args) => {
     out.dropping_points = trip.droppingPoints;
     out.boarding_point_id = boardingPointId;
     out.dropping_point_id = droppingPointId;
-    if (!args.boarding_point_id)
-      out.next = `Ask the user which boarding point they want (${trip.boardingPoints.map((p) => `${p.name} ${p.time}`).join(", ")}); use only these names. Then call select_option again with boarding_point_id.`;
+    if (!store.get().selection?.boardingChosen)
+      out.next = `Before the booking summary, ask which boarding point they want (${trip.boardingPoints.map((p) => `${p.name} ${p.time}`).join(", ")}); never pick one for them, use only these names, then call select_option again with boarding_point_id (the name is fine). If the user asks for seats or anything else first, do that first.`;
   }
   return out;
 };
@@ -1155,7 +1164,8 @@ export function runTool(store: Store, name: string, args: Args = {}, source: "ag
   const fn = TOOLS[name];
   let result: ToolResult;
   try {
-    result = fn ? fn(store, args ?? {}) : fail("UNKNOWN_TOOL", `No tool named ${name}.`);
+    // Taps on the screen are the user's own choice; tools that care read args.__ui.
+    result = fn ? fn(store, source === "ui" ? { ...(args ?? {}), __ui: true } : args ?? {}) : fail("UNKNOWN_TOOL", `No tool named ${name}.`);
   } catch (e) {
     result = fail("TOOL_ERROR", e instanceof Error ? e.message : String(e));
   }
