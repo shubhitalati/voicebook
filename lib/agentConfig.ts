@@ -8,13 +8,16 @@ import { BOOKING_WINDOW_DAYS } from "./data/inventory";
 /**
  * Models to try, in order. Change models here only. Groq's free tier limits each model
  * separately (about 8,000 tokens a minute), so a second Groq model doubles the budget
- * before falling back to Gemini (used only if GEMINI_API_KEY is set).
+ * before falling back to Gemini (used only if GEMINI_API_KEY is set), then a third Groq model.
  * gpt-oss models reason first. Reasoning costs a few hundred output tokens, cheap next to the ~2,500-token prompt, and "medium" makes tool use noticeably more careful.
  */
 export const MODELS = [
   { provider: "groq", baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b", keyEnv: "GROQ_API_KEY", extra: { reasoning_effort: "medium" } },
   { provider: "groq", baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-20b", keyEnv: "GROQ_API_KEY", extra: { reasoning_effort: "medium" } },
   { provider: "gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", keyEnv: "GEMINI_API_KEY", extra: {} },
+  // Last resort, so a reply doesn't wait 20-30 s when both gpt-oss models hit their per-minute limit.
+  // Less careful with filters (it sometimes adds ones the user didn't ask for); guardrails stay in code.
+  { provider: "groq", baseUrl: "https://api.groq.com/openai/v1", model: "qwen/qwen3.8-27b", keyEnv: "GROQ_API_KEY", extra: { reasoning_format: "hidden" } },
 ] as const;
 
 /** Max model round trips (tool calls) for one user message before we stop the loop. */

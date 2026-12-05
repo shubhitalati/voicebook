@@ -318,7 +318,8 @@ async function speak(text: string): Promise<void> {
   if (!chunks.length) return;
   setVoice({ mic: "speaking" });
   let voice = state.ttsVoice === "me" && customVoiceBroken ? DEFAULT_VOICE : state.ttsVoice;
-  if (voice === "browser") return browserSpeak(chunks, token);
+  // No Pocket TTS server (e.g. the live site): don't spend a round trip finding out on every reply.
+  if (voice === "browser" || state.tts.online === false) return browserSpeak(chunks, token);
 
   let pending: Promise<TtsResult> = fetchTts(chunks[0], voice);
   for (let i = 0; i < chunks.length; i++) {
@@ -679,6 +680,7 @@ function VoiceController() {
   // Ask which speech engine is available now, so the first mic press starts recording at once.
   useEffect(() => {
     void pickSttMode();
+    void refreshTtsStatus();
   }, []);
 
   // Remember taps for the agent, and keep the log file current.
