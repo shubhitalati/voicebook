@@ -80,17 +80,33 @@ async function transcribeLocal(audio: ArrayBuffer): Promise<Result | "offline"> 
   return { ok: true, text: cleanTranscript(json.text ?? ""), language: json.detected_language ?? json.language ?? null };
 }
 
+/** Languages a user of an Indian travel app actually speaks; anything else is a misdetection. */
+const EXPECTED_LANGS = /^(en|english|hi|hindi|ur|urdu|pa|punjabi|mr|marathi|gu|gujarati|bn|bengali|ta|tamil|te|telugu|kn|kannada|ml|malayalam)$/i;
+
 async function transcribeGroq(audio: ArrayBuffer): Promise<Result> {
   const key = process.env.GROQ_API_KEY;
   if (!key) return { ok: false, status: 503, error: "NO_API_KEY", message: "Voice input needs GROQ_API_KEY on the server. Please type your request instead." };
 
-  // No "language" field: Groq detects it, and the romanised hint keeps Hinglish in English letters.
+  // First try without "language": Groq detects it, and the romanised hint keeps Hinglish in English letters.
+  const first = await groqRequest(audio, key);
+  // Short clips are sometimes detected as another language ("Delhi to Indore" -> Italian "Degli due indori").
+  // Then ask again with English forced; that call is only made in this case.
+  if (first.ok && first.language && !EXPECTED_LANGS.test(first.language)) {
+    console.log(`[stt] groq detected "${first.language}", retrying as English`);
+    const again = await groqRequest(audio, key, "en");
+    if (again.ok) return again;
+  }
+  return first;
+}
+
+async function groqRequest(audio: ArrayBuffer, key: string, language?: string): Promise<Result> {
   const form = new FormData();
   form.append("file", new Blob([audio], { type: "audio/wav" }), "clip.wav");
   form.append("model", GROQ_STT_MODEL);
   form.append("response_format", "verbose_json");
   form.append("temperature", "0");
   form.append("prompt", GROQ_WHISPER_HINT);
+  if (language) form.append("language", language);
 
   let res: Response;
   try {

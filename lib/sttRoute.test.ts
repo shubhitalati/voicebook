@@ -136,3 +136,27 @@ describe("/api/stt provider choice", () => {
     expect((await (await POST(wavRequest())).json()).text).toBe("");
   });
 });
+
+describe("/api/stt language misdetection", () => {
+  it("retries as English when Groq detects an unexpected language", async () => {
+    vi.stubEnv("STT_PROVIDER", "groq");
+    const bodies: FormData[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_u: unknown, init?: RequestInit) => {
+      const form = init?.body as FormData;
+      bodies.push(form);
+      return form.get("language") === "en"
+        ? new Response(JSON.stringify({ text: "Delhi to Indore.", language: "english", duration: 1.5 }), { status: 200 })
+        : new Response(JSON.stringify({ text: "Degli due indori.", language: "italian", duration: 1.5 }), { status: 200 });
+    }));
+    const json = await (await POST(wavRequest())).json();
+    expect(json.text).toBe("Delhi to Indore.");
+    expect(bodies).toHaveLength(2);
+  });
+
+  it("keeps Hindi/English detections with a single call", async () => {
+    vi.stubEnv("STT_PROVIDER", "groq");
+    mockFetch(() => groqOk());
+    await POST(wavRequest());
+    expect(calls).toHaveLength(1);
+  });
+});
